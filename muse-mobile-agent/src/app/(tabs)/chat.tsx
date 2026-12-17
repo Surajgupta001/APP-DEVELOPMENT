@@ -9,7 +9,7 @@
 import { ChatBrowserPreview } from '@/components/common/ChatBrowserPreview';
 import { Colors } from '@/constants/colors';
 import { showToast } from '@/context/ToastContext';
-import { createScheduledAgentTask, formatScheduleRule } from '@/lib/scheduledTasks';
+import { createScheduledAgentTask, formatScheduleRule } from '@/lib/scheduleIntentAgent';
 import { getApiUrl } from '@/lib/services';
 import { supabase } from '@/lib/supabase';
 import { CreateNewThread, getThread, LoadMessages, saveMessage, updateMessage } from '@/services/chatHistory';
