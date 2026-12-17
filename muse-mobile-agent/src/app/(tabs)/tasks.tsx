@@ -11,8 +11,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, ActivityI
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import { Add01Icon, Target01Icon, Clock01Icon, PlayIcon } from '@hugeicons/core-free-icons';
 import { Colors } from '@/constants/colors';
-import { fetchScheduledAgentTasks, formatScheduleRule, runScheduledAgentTaskNow, ScheduledAgentTask, updateScheduledAgentTaskStatus } from '@/lib/scheduledTasks';
 import { showToast } from '@/context/ToastContext';
+import { fetchScheduledAgentTasks, formatScheduleRule, runScheduledAgentTaskNow, ScheduledAgentTask, updateScheduledAgentTaskStatus } from '@/lib/scheduleIntentAgent';
 
 export default function TasksScreen() {
     const [tasks, setTasks] = useState<ScheduledAgentTask[]>([]);
