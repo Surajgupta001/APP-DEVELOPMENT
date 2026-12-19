@@ -7,17 +7,33 @@
  * - Simple on-click Toast triggers without complex modal logic
  */
 
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { HugeiconsIcon } from '@hugeicons/react-native';
 import { Grid02Icon, Tag01Icon, Notification01Icon, PaintBrush01Icon, ArrowRight01Icon, HelpCircleIcon, Logout01Icon } from '@hugeicons/core-free-icons';
 import { Colors } from '@/constants/colors';
 import { SETTINGS_PLAN_DATA } from '@/constants/dummyData';
+import { useAuth } from '@/context/AuthContext';
 import { showToast } from '@/context/ToastContext';
 
 export default function SettingsScreen() {
     const router = useRouter();
+    const { user, signOut } = useAuth();
+    const [signingOut, setSigningOut] = useState(false);
+
+    const handleSignOut = async () => {
+        if (signingOut) return;
+        setSigningOut(true);
+        try {
+            await signOut();
+            showToast('Signed out successfully');
+        } catch {
+            showToast('Could not sign out. Please try again.');
+        } finally {
+            setSigningOut(false);
+        }
+    };
 
     return (
         <View style={styles.container}>
@@ -123,13 +139,27 @@ export default function SettingsScreen() {
 
                     <TouchableOpacity
                         style={styles.listItem}
-                        onPress={() => showToast('Signed Out')}
+                        onPress={handleSignOut}
+                        disabled={signingOut}
                         activeOpacity={0.65}>
                         <View style={styles.listIconCol}>
                             <HugeiconsIcon icon={Logout01Icon} size={22} color={Colors.error} strokeWidth={2} />
                         </View>
-                        <Text style={[styles.listLabel, { color: Colors.error }]}>Sign Out</Text>
-                        <HugeiconsIcon icon={ArrowRight01Icon} size={20} color={Colors.iconMuted} strokeWidth={1.8} />
+                        <View style={{ flex: 1 }}>
+                            <Text style={[styles.listLabel, { color: Colors.error }]}>
+                                {signingOut ? 'Signing Out...' : 'Sign Out'}
+                            </Text>
+                            {user?.email ? (
+                                <Text style={styles.accountEmailText} numberOfLines={1}>
+                                    {user.email}
+                                </Text>
+                            ) : null}
+                        </View>
+                        {signingOut ? (
+                            <ActivityIndicator size="small" color={Colors.error} />
+                        ) : (
+                            <HugeiconsIcon icon={ArrowRight01Icon} size={20} color={Colors.iconMuted} strokeWidth={1.8} />
+                        )}
                     </TouchableOpacity>
                 </View>
 
@@ -242,5 +272,10 @@ const styles = StyleSheet.create({
         height: 1,
         backgroundColor: '#F0F0F2',
         marginLeft: 48,
+    },
+    accountEmailText: {
+        fontSize: 12,
+        color: '#707070',
+        marginTop: 2,
     },
 });

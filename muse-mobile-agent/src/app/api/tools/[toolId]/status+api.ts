@@ -24,8 +24,7 @@ export async function GET(
             }
         }
 
-        const queryUserId = url.searchParams.get('userId') || undefined;
-        const { userId, token } = await validateUserFromRequest(req, queryUserId);
+        const { userId, token } = await validateUserFromRequest(req);
 
         if (!toolId) {
             return Response.json(

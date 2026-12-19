@@ -1,258 +1,344 @@
 /**
- * Sign In Screen Route ('/')
+ * Welcome / Get Started Screen ('/')
  *
- * All-in-one onboarding & Google Sign-in screen:
- * - Center: Glowing blue Muse AI brand emblem hero
- * - Bottom: Full-width Google Sign-in action button with SVG brand mark & press feedback
+ * Premium onboarding landing screen for Muse AI:
+ * - Animated brand emblem & gradient aura
+ * - Headline: "Your AI. Your World. Your Muse."
+ * - Concise assistant introduction & capability highlights
+ * - Primary CTA: "Get Started" -> navigates to /auth
  */
 
-import { Colors } from '@/constants/colors';
-import { supabase } from '@/lib/supabase';
-import { AiSparklesIcon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react-native';
-import * as Linking from 'expo-linking';
+import React, { useEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Animated, {
+  Easing,
+  FadeInDown,
+  FadeInUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import {
+  AiSparklesIcon,
+  ArrowRight01Icon,
+  CheckmarkSquare02Icon,
+  ShieldKeyIcon,
+  SparklesIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react-native';
+import { Colors } from '@/constants/colors';
+import { useAuth } from '@/context/AuthContext';
+import {
+  AuthBackground,
+  LoadingIndicator,
+  PrimaryButton,
+  useAuthTheme,
+} from '@/components/auth';
 
-/**
- * 4-Color Official Google Brand SVG Icon
- */
-const GoogleBrandIcon = ({ size = 22 }: { size?: number }) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24">
-    <Path
-      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-      fill="#4285F4"
-    />
-    <Path
-      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      fill="#34A853"
-    />
-    <Path
-      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-      fill="#FBBC05"
-    />
-    <Path
-      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-      fill="#EA4335"
-    />
-  </Svg>
-);
+const CAPABILITIES = [
+  { label: 'Autonomous Tasks', icon: CheckmarkSquare02Icon },
+  { label: 'Smart Workflows', icon: SparklesIcon },
+  { label: 'Private & Secure', icon: ShieldKeyIcon },
+] as const;
 
-export default function SignInScreen() {
-  const [loading, setLoading] = useState(false);
+export default function WelcomeScreen() {
   const router = useRouter();
+  const theme = useAuthTheme();
+  const { isLoading } = useAuth();
+
+  const pulse = useSharedValue(0);
+  const floatY = useSharedValue(0);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) {
-        console.log(data.session.access_token)
-        router.replace('/(tabs)/chat')
-      }
-    })
-  }, [router])
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0, { duration: 2400, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      false
+    );
 
-  const handleGoogleSignIn = async () => {
-    const redirectTo = Linking.createURL('auth/callback');
-    console.log("redirectTo", redirectTo)
-    const { data, error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo,
-        skipBrowserRedirect: true
-      }
-    })
+    floatY.value = withRepeat(
+      withSequence(
+        withTiming(-6, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 2600, easing: Easing.inOut(Easing.sin) })
+      ),
+      -1,
+      false
+    );
+  }, [pulse, floatY]);
 
-    if (error) throw error;
+  const glowStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + pulse.value * 0.14 }],
+    opacity: 0.45 + pulse.value * 0.3,
+  }));
 
-    const result = await WebBrowser.openAuthSessionAsync(data.url!, redirectTo);
-    console.log(result)
-    if (result.type !== 'success') return null;
+  const emblemFloatStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: floatY.value }],
+  }));
 
-    const params = new URLSearchParams(result.url.split('#')[1]);
-    const accessToken = params.get('access_token');
-    const refreshToken = params.get('refresh_token');
-
-    if (!accessToken || !refreshToken) return null;
-
-    const { data: sessionData, error: sessionError } = await supabase.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken
-    });
-
-    if (sessionError) throw sessionError;
-
-    if (sessionData.session) {
-      const { data, error } = await supabase
-        .from('users')
-        .upsert({
-          email: sessionData.session.user.email,
-          name: sessionData.session.user.user_metadata.name ?? ''
-        })
-        .select()
-      router.replace('/(tabs)/chat');
-    }
-
-
-  };
+  if (isLoading) {
+    return (
+      <SafeAreaView style={[styles.loadingRoot, { backgroundColor: theme.background }]}>
+        <AuthBackground variant="hero" />
+        <LoadingIndicator size="large" label="Preparing Muse AI..." />
+      </SafeAreaView>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.container, { backgroundColor: theme.background }]}
+      edges={['top', 'bottom', 'left', 'right']}>
+      <AuthBackground variant="hero" />
+
       <View style={styles.content}>
-        {/* Center Hero: Muse AI Brand Emblem & Wordmark */}
-        <View style={styles.logoWrapper}>
-          {/* Ambient Glow Halo */}
-          <View style={styles.glowRing} />
+        {/* Top Wordmark Badge */}
+        <Animated.View
+          entering={FadeInDown.duration(450)}
+          style={[
+            styles.topBadge,
+            {
+              backgroundColor: theme.primarySubtle,
+              borderColor: theme.primaryBorder,
+            },
+          ]}>
+          <View style={[styles.topBadgeDot, { backgroundColor: theme.primary }]} />
+          <Text style={[styles.topBadgeText, { color: theme.primary }]}>
+            Muse AI Mobile Agent
+          </Text>
+        </Animated.View>
 
-          {/* Elevated Circular Emblem */}
-          <View style={styles.iconContainer}>
-            <HugeiconsIcon
-              icon={AiSparklesIcon}
-              size={40}
-              color={Colors.white}
-              strokeWidth={1.75}
+        {/* Center Hero */}
+        <View style={styles.heroSection}>
+          <Animated.View entering={FadeInDown.delay(100).duration(550)} style={styles.emblemStage}>
+            <Animated.View
+              style={[
+                styles.outerGlowRing,
+                { backgroundColor: theme.primarySubtle, borderColor: theme.primaryBorder },
+                glowStyle,
+              ]}
             />
-          </View>
+            <Animated.View
+              style={[
+                styles.emblemCircle,
+                { backgroundColor: theme.primary },
+                emblemFloatStyle,
+              ]}>
+              <HugeiconsIcon
+                icon={AiSparklesIcon}
+                size={44}
+                color={Colors.white}
+                strokeWidth={1.75}
+              />
+            </Animated.View>
+          </Animated.View>
 
-          {/* Brand Wordmark */}
-          <View style={styles.brandRow}>
-            <Text style={styles.brandName}>Muse</Text>
-            <Text style={styles.aiText}> AI</Text>
-          </View>
-        </View>
+          <Animated.View entering={FadeInUp.delay(180).duration(550)} style={styles.brandRow}>
+            <Text style={[styles.brandName, { color: theme.textPrimary }]}>Muse</Text>
+            <Text style={[styles.brandAccent, { color: theme.primary }]}> AI</Text>
+          </Animated.View>
 
-        {/* Bottom Action: Google Sign-In Button */}
-        <View style={styles.actionContainer}>
-          <Pressable
-            onPress={handleGoogleSignIn}
-            disabled={loading}
-            style={({ pressed }) => [
-              styles.button,
-              pressed && styles.buttonPressed,
-              loading && styles.buttonDisabled,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Sign in with Google">
-            {loading ? (
-              <ActivityIndicator size="small" color={Colors.primary} />
-            ) : (
-              <View style={styles.buttonContent}>
-                <View style={styles.iconWrapper}>
-                  <GoogleBrandIcon size={22} />
-                </View>
-                <Text style={styles.buttonText}>Sign in with Google</Text>
+          <Animated.Text
+            entering={FadeInUp.delay(260).duration(550)}
+            style={[styles.headline, { color: theme.textPrimary }]}>
+            Your AI. Your World. Your Muse.
+          </Animated.Text>
+
+          <Animated.Text
+            entering={FadeInUp.delay(340).duration(550)}
+            style={[styles.description, { color: theme.textSecondary }]}>
+            A personal AI agent built to think with you, automate your daily workflows, and
+            keep your connected tools effortlessly in sync.
+          </Animated.Text>
+
+          <Animated.View
+            entering={FadeInUp.delay(420).duration(550)}
+            style={styles.capabilitiesRow}>
+            {CAPABILITIES.map((item) => (
+              <View
+                key={item.label}
+                style={[
+                  styles.capabilityChip,
+                  {
+                    backgroundColor: theme.card,
+                    borderColor: theme.cardBorder,
+                  },
+                ]}>
+                <HugeiconsIcon
+                  icon={item.icon}
+                  size={14}
+                  color={theme.primary}
+                  strokeWidth={2}
+                />
+                <Text style={[styles.capabilityLabel, { color: theme.textSecondary }]}>
+                  {item.label}
+                </Text>
               </View>
-            )}
-          </Pressable>
+            ))}
+          </Animated.View>
         </View>
+
+        {/* Bottom Primary CTA */}
+        <Animated.View entering={FadeInUp.delay(480).duration(550)} style={styles.footer}>
+          <PrimaryButton
+            title="Get Started"
+            onPress={() => router.push('/auth')}
+            rightIcon={
+              <HugeiconsIcon
+                icon={ArrowRight01Icon}
+                size={20}
+                color={Colors.white}
+                strokeWidth={2.2}
+              />
+            }
+            accessibilityLabel="Get Started with Muse AI"
+          />
+
+          <Text style={[styles.footerNote, { color: theme.textMuted }]}>
+            Protected by secure email and password authentication
+          </Text>
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  loadingRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: {
     flex: 1,
-    backgroundColor: Colors.white,
   },
   content: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 80,
-    paddingBottom: 48,
     width: '100%',
-    maxWidth: 400,
+    maxWidth: 440,
     alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 28,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  logoWrapper: {
+  topBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  topBadgeDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  topBadgeText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    letterSpacing: 0.1,
+  },
+  heroSection: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    width: '100%',
+    paddingVertical: 16,
   },
-  glowRing: {
+  emblemStage: {
+    width: 132,
+    height: 132,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 18,
+  },
+  outerGlowRing: {
     position: 'absolute',
-    top: -10,
-    width: 104,
-    height: 104,
-    borderRadius: 52,
-    backgroundColor: Colors.primaryGlow,
+    width: 126,
+    height: 126,
+    borderRadius: 63,
+    borderWidth: 1,
   },
-  iconContainer: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: Colors.primary,
+  emblemCircle: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 10 },
+    shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.35,
-    shadowRadius: 20,
+    shadowRadius: 24,
     elevation: 10,
-    marginBottom: 18,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    marginBottom: 14,
   },
   brandName: {
-    fontSize: 34,
+    fontSize: 22,
     fontWeight: '800',
-    color: Colors.textPrimary,
-    letterSpacing: -0.6,
+    letterSpacing: -0.4,
   },
-  aiText: {
-    fontSize: 34,
+  brandAccent: {
+    fontSize: 22,
     fontWeight: '800',
-    color: Colors.primary,
-    letterSpacing: -0.6,
+    letterSpacing: -0.4,
   },
-  actionContainer: {
-    width: '100%',
-    alignItems: 'center',
+  headline: {
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    textAlign: 'center',
+    lineHeight: 38,
+    marginBottom: 14,
   },
-  button: {
-    height: 54,
-    backgroundColor: Colors.white,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
-    borderRadius: 16,
-    alignItems: 'center',
+  description: {
+    fontSize: 15.5,
+    lineHeight: 23,
+    textAlign: 'center',
+    letterSpacing: -0.1,
+    maxWidth: 340,
+    marginBottom: 24,
+  },
+  capabilitiesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
-    paddingHorizontal: 24,
-    width: '100%',
-    shadowColor: Colors.black,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    gap: 8,
   },
-  buttonPressed: {
-    backgroundColor: Colors.surface,
-    borderColor: Colors.borderFocus,
-    transform: [{ scale: 0.99 }],
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonContent: {
+  capabilityChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
   },
-  iconWrapper: {
-    marginRight: 12,
+  capabilityLabel: {
+    fontSize: 12.5,
+    fontWeight: '600',
   },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.textPrimary,
-    letterSpacing: -0.2,
+  footer: {
+    width: '100%',
+    gap: 14,
+    alignItems: 'center',
+  },
+  footerNote: {
+    fontSize: 12,
+    fontWeight: '500',
+    textAlign: 'center',
   },
 });

@@ -1,5 +1,4 @@
-// @ts-ignore Deno Edge supports npm: imports; the app TypeScript check does not.
-import { createClient } from "npm:@supabase/supabase-js@^2.109.0";
+import { createClient } from '@supabase/supabase-js';
 
 type JsonRecord = Record<string, unknown>;
 

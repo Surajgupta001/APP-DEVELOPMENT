@@ -24,14 +24,7 @@ export async function POST(
             }
         }
 
-        let body: any = {};
-        try {
-            body = await req.json();
-        } catch {
-            body = {};
-        }
-
-        const { userId, token } = await validateUserFromRequest(req, body.userId);
+        const { userId, token } = await validateUserFromRequest(req);
 
         if (!toolId) {
             return Response.json(

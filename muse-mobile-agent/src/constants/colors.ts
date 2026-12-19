@@ -79,13 +79,6 @@ export const Colors = {
     avatarAccentRose: '#E11D48',
 
     browserPreviewBg: '#ffffff',
-    // Google Branding
-    googleBlue: '#4285F4',
-    googleRed: '#EA4335',
-    googleYellow: '#FBBC05',
-    googleGreen: '#34A853',
-    googleBorder: '#DADCE0',
-    googleBgHover: '#F8FAFD',
 
     // Dark Scheme Palette (for dark mode compatibility)
     light: {

@@ -82,7 +82,7 @@ export const saveMessage = async (userEmail: string, threadId: string, role: Cha
             updated_at: new Date().toISOString()
         }).eq('id', threadId);
 
-    if (role == 'assistant') {
+    if (role === 'assistant') {
         await supabase.from('chat_threads')
             .update({
                 title: content?.slice(0, 40)
