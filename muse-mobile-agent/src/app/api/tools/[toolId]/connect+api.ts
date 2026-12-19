@@ -31,8 +31,7 @@ export async function POST(
             body = {};
         }
 
-        // Validate user from Auth token or fallback userId from body
-        const { userId, token } = await validateUserFromRequest(req, body.userId);
+        const { userId, token } = await validateUserFromRequest(req);
 
         if (!toolId) {
             return Response.json(

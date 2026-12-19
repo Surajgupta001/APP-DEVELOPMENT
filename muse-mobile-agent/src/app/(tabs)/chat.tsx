@@ -133,15 +133,24 @@ export default function ChatScreen() {
 
         try {
             const ApiUrl = getApiUrl('/chat');
+            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+            if (sessionError) {
+                throw sessionError;
+            }
+
+            const accessToken = sessionData.session?.access_token;
+            if (!accessToken) {
+                throw new Error('Your session has expired. Please sign in again.');
+            }
 
             const response = await fetch(ApiUrl, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    Authorization: `Bearer ${accessToken}`,
                 },
                 body: JSON.stringify({
                     messages: [...messages, userMsg],
-                    userId,
                     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 }),
             });

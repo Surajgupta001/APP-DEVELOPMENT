@@ -28,12 +28,16 @@ export function getComposioClient(): Composio {
 export function getSupabaseAdminClient(userToken?: string) {
     const supabaseUrl =
         process.env.EXPO_PUBLIC_SUPABASE_URL ||
-        process.env.SUPABASE_URL ||
-        'https://placeholder.supabase.co';
+        process.env.SUPABASE_URL;
     const supabaseKey =
         process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.EXPO_PUBLIC_SUPABASE_KEY ||
-        'placeholder-key';
+        process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!supabaseUrl || !supabaseKey) {
+        throw new Error(
+            'Set the Supabase URL and publishable key, or a server-only service role key, before using API routes.'
+        );
+    }
+
     const options: any = {
         auth: {
             persistSession: false,
@@ -53,29 +57,26 @@ export function getSupabaseAdminClient(userToken?: string) {
 }
 
 export async function validateUserFromRequest(
-    req: Request,
-    bodyUserId?: string
+    req: Request
 ): Promise<{ userId: string; userEmail?: string; token?: string }> {
     const supabaseAdmin = getSupabaseAdminClient();
     const authHeader = req.headers.get('Authorization') || req.headers.get('authorization');
+    const bearerToken = authHeader?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
 
-    if (authHeader?.startsWith('Bearer ')) {
-        const token = authHeader.substring(7).trim();
-        const { data, error } = await supabaseAdmin.auth.getUser(token);
-        if (!error && data?.user) {
-            return {
-                userId: data.user.id,
-                userEmail: data.user.email,
-                token,
-            };
-        }
+    if (!bearerToken) {
+        throw new Error('Unauthorized: a valid bearer token is required.');
     }
 
-    if (bodyUserId && typeof bodyUserId === 'string' && bodyUserId.trim().length > 0) {
-        return { userId: bodyUserId.trim() };
+    const { data, error } = await supabaseAdmin.auth.getUser(bearerToken);
+    if (error || !data.user) {
+        throw new Error('Unauthorized: a valid bearer token is required.');
     }
 
-    throw new Error('Unauthorized: Valid authorization token or userId is required.');
+    return {
+        userId: data.user.id,
+        userEmail: data.user.email,
+        token: bearerToken,
+    };
 }
 
 function accountMatchesTool(account: any, tool: any) {

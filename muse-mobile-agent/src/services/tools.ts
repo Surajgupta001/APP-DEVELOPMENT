@@ -204,18 +204,18 @@ function getApiBaseUrl(): string {
 async function callToolApi<T = any>(endpointPath: string, options: { method?: string; body?: any } = {}): Promise<T> {
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData?.session?.access_token;
-    const userId = sessionData?.session?.user?.id;
 
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
     };
 
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
+    if (!token) {
+        throw new Error('You must be signed in to use connected tools.');
     }
+    headers['Authorization'] = `Bearer ${token}`;
 
     const method = options.method || 'GET';
-    const reqBody = options.body ? { userId, ...options.body } : undefined;
+    const reqBody = options.body;
 
     let url = endpointPath;
     if (!url.startsWith('http://') && !url.startsWith('https://')) {

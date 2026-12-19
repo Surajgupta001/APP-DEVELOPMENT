@@ -9,6 +9,19 @@ import { closeBrowserSessions } from '@/services/tools/BrowserbaseSession';
 import { run } from '@openai/agents';
 
 export async function POST(req: Request) {
+    let activeUserId: string;
+    try {
+        const userAuth = await validateUserFromRequest(req);
+        activeUserId = userAuth.userId;
+    } catch (error) {
+        if (error instanceof Error && error.message.startsWith('Unauthorized:')) {
+            return Response.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        console.error('[chat+api] Authentication validation failed:', error);
+        return Response.json({ error: 'Authentication failed' }, { status: 500 });
+    }
+
     let reqBody: any = {};
     try {
         reqBody = await req.json();
@@ -17,14 +30,6 @@ export async function POST(req: Request) {
     }
 
     const { messages = [], timezone } = reqBody;
-
-    let activeUserId: string | null = null;
-    try {
-        const userAuth = await validateUserFromRequest(req, reqBody.userId);
-        activeUserId = userAuth.userId;
-    } catch {
-        activeUserId = reqBody.userId || null;
-    }
 
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
@@ -56,7 +61,7 @@ export async function POST(req: Request) {
                     return;
                 }
 
-                const agent = await createCooperAgentForUser(activeUserId || '');
+                const agent = await createCooperAgentForUser(activeUserId);
                 const result = await run(agent, mapMessages(messages), {
                     stream: true,
                     maxTurns: 30,
