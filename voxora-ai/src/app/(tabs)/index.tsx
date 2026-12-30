@@ -1,14 +1,18 @@
 import { Avatar } from '@/components/avatar';
 import { NewVoiceOverButton } from '@/components/new-voice-over-buttons';
+import { Voxora } from '@/components/voxora';
 import Wordmark from '@/components/wordmark';
 import colors from '@/constants/colors';
 import { useUsageQuery } from '@/hooks/queries/use-usage-query';
+import { usePlan } from '@/hooks/use-plan';
+import { useUpgrade } from '@/hooks/use-upgrade';
+import { PLAN_LIMITS } from '@/lib/plan';
 import { useUser } from '@clerk/expo';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { View, Text, ScrollView, Platform, RefreshControl, Pressable } from 'react-native'
+import { View, Text, ScrollView, Platform, RefreshControl, Pressable, ActivityIndicator } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 function greeting() {
@@ -30,6 +34,9 @@ export default function Home() {
 
     const usage = useUsageQuery();
     const loadFailed = usage.isError;
+
+    const { pro } = usePlan();
+    const upgrade = useUpgrade();
 
     const email = user?.primaryEmailAddress?.emailAddress ?? "";
     const name = user?.firstName || email.split("@")[0] || "there";
@@ -70,8 +77,8 @@ export default function Home() {
                     </View>
                 </View>
                 {loadFailed && (
-                    <Text className='text-sm px1 text-danger'>
-                        Couldn&aos;t load everything. Pull down to refresh.
+                    <Text className='text-sm px-1 text-danger'>
+                        Couldn&apos;t load everything. Pull down to refresh.
                     </Text>
                 )}
                 <Pressable
@@ -108,6 +115,31 @@ export default function Home() {
                         </View>
                     </View>
                 </View>
+                {
+                    !pro && (
+                        <View className="flex-row items-center gap-3 overflow-hidden rounded-tile bg-ink py-2.5 pl-2 pr-3">
+                            <Voxora state='done' size={40} />
+                            <View className="flex-1">
+                                <Text className="text-[15px] font-bold text-white">Timbr Pro · $9.99/mo</Text>
+                                <Text className="text-xs text-white/75" numberOfLines={1}>
+                                    {PLAN_LIMITS.pro.monthlyVoiceOvers} a month, priority processing, and more.
+                                </Text>
+                            </View>
+                            <Pressable
+                                accessibilityRole="button"
+                                onPress={() => upgrade.mutate()}
+                                disabled={upgrade.isPending}
+                                className="h-9 min-w-[84px] items-center justify-center rounded-[10px] bg-white px-3 active:opacity-80"
+                            >
+                                {upgrade.isPending ? (
+                                    <ActivityIndicator color={colors.ink} />
+                                ) : (
+                                    <Text className="text-sm font-extrabold text-ink">Upgrade</Text>
+                                )}
+                            </Pressable>
+                        </View>
+                    )
+                }
             </ScrollView>
             <NewVoiceOverButton />
         </View>
