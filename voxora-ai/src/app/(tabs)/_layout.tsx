@@ -1,6 +1,9 @@
+import { useUserSync } from "@/hooks/use-user-sync";
 import { NativeTabs } from "expo-router/native-tabs";
 
 export default function TabsLayout() {
+
+    useUserSync();
 
     return (
         <NativeTabs>
